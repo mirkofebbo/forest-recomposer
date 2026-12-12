@@ -49,9 +49,10 @@ export default function EditListWindow({ mode, manifestData, setManifestData, on
                     <Box
                         sx={{
                             display: "grid",
-                            gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
                             gap: 1.5,
                             alignContent: "start",
+                            minWidth: 0,
                         }}
                     >
                         {/* Video cards for each video */}

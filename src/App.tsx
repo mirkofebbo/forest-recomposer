@@ -12,9 +12,6 @@ import manifest from "../public/manifest.json";
 import type { Manifest, RecomposeItem } from "./types";
 
 const MODE: string = "";
-const LEFT_PANE_WIDTH = "20%";
-const CENTER_PANE_WIDTH = "60%";
-const RIGHT_PANE_WIDTH = "20%";
 
 export default function App() {
   const [manifestData, setManifestData] = useState<Manifest>(() => {
@@ -121,16 +118,29 @@ export default function App() {
   }
   return (
     <>
-      <Box sx={{ display: "flex", flexDirection: "row", height: "100vh", width: "100vw" }}>
-        <Box sx={{ width: LEFT_PANE_WIDTH, height: "100%", backgroundColor: "primary.dark", margin: 1, borderRadius: 2 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr)" },
+          gridTemplateRows: { xs: "minmax(220px, auto) minmax(500px, 1fr) minmax(220px, auto)", lg: "minmax(0, 1fr)" },
+          height: { xs: "auto", lg: "100vh" },
+          minHeight: { xs: "100vh", lg: 0 },
+          width: "100%",
+          boxSizing: "border-box",
+          gap: 1,
+          p: 1,
+          overflow: { xs: "auto", lg: "hidden" },
+        }}
+      >
+        <Box sx={{ minWidth: 0, minHeight: 0, overflow: "hidden", backgroundColor: "primary.dark", borderRadius: 2 }}>
           <EditListWindow mode={MODE} manifestData={manifestData} setManifestData={setManifestData} onOpenVideoModal={openVideo} />
         </Box>
 
-        <Box sx={{ width: CENTER_PANE_WIDTH, height: "100%", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
-          <Box sx={{ backgroundColor: "primary.dark", margin: 1, borderRadius: 2 }}>
+        <Box sx={{ minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
+          <Box sx={{ backgroundColor: "primary.dark", borderRadius: 2, mb: 1 }}>
             <VideoSearch mode={MODE} manifestData={manifestData} setManifestData={setManifestData} onOpenVideoModal={openVideo} />
           </Box>
-          <Box sx={{ height: "100%", backgroundColor: "primary.dark", margin: 1, borderRadius: 2 }}>
+          <Box sx={{ height: "100%", minHeight: 0, backgroundColor: "primary.dark", borderRadius: 2 }}>
             {isRecomposing ? (
               <RecomposeWindow mode={MODE} manifestData={manifestData} setManifestData={setManifestData} />
             ) : (
@@ -140,7 +150,7 @@ export default function App() {
 
         </Box>
 
-        <Box sx={{ width: RIGHT_PANE_WIDTH, height: "100%", backgroundColor: "primary.dark", margin: 1, borderRadius: 2 }}>
+        <Box sx={{ minWidth: 0, minHeight: 0, overflow: "hidden", backgroundColor: "primary.dark", borderRadius: 2 }}>
           <CompletedListWindow
             mode={MODE}
             manifestData={manifestData}

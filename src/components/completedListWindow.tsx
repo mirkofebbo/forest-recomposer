@@ -49,16 +49,16 @@ export default function CompletedListWindow({
                 <Box sx={{ opacity: 0.7 }}>No completed videos yet.</Box>
             ) : (
                 <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", pr: 0.5 }}>
-                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 1.25 }}>
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: 1.25, minWidth: 0 }}>
                         {sorted.map((video) => {
                             const vid = video.videoId ?? "";
                             const clips = video.clips ?? [];
                             const thumb = vid ? ytThumb(vid) : "";
 
                             return (
-                                <Card key={vid} sx={{ p: 1 }}>
+                                <Card key={vid} sx={{ p: 1, minWidth: 0 }}>
                                     {/* Video header */}
-                                    <Box sx={{ display: "grid", gridTemplateColumns: "96px 1fr", gap: 1 }}>
+                                    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(64px, 96px) minmax(0, 1fr)", gap: 1, minWidth: 0 }}>
                                         {/* Thumbnail*/}
                                         <Box
                                             onClick={() => vid && onResumeEdit(vid)}
