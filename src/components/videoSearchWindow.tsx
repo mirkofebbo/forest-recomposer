@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { Container, Typography, Box, CardContent, Card, CardMedia, CardActions, Button, Input, Slide, IconButton, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { Container, Typography, Box, CardContent, Card, CardMedia, CardActions, Button, Input, Slide, IconButton, ToggleButton, ToggleButtonGroup, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Link } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import LinkIcon from "@mui/icons-material/Link";
 import SearchIcon from "@mui/icons-material/Search";
-import { searchYouTubeVideos } from "./youtube/youtubeSearch";
+import { getYouTubeApiKey, saveYouTubeApiKey, searchYouTubeVideos } from "./youtube/youtubeSearch";
 import type { Manifest, YouTubeSearchItem } from "../types";
 
 type InputMode = "url" | "search";
@@ -53,22 +53,54 @@ export default function VideoSearch({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
   const [success, setSuccess] = useState("");
+  const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [apiKeyDialogError, setApiKeyDialogError] = useState("");
 
   const open = inputMode === "search" && (loading || items.length > 0 || error !== "");
 
-  async function onSearch(e: React.FormEvent) {
-    e.preventDefault();
+  async function runSearch(searchQuery: string, apiKey: string) {
     setError("");
     setSuccess("");
     setLoading(true);
     try {
-      const results = await searchYouTubeVideos(query.trim());
+      const results = await searchYouTubeVideos(searchQuery, apiKey);
       setItems(results);
     } catch (err: any) {
       setError(err?.message ?? "Unknown error");
     } finally {
       setLoading(false);
     }
+  }
+
+  function onSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const apiKey = getYouTubeApiKey();
+    if (!apiKey) {
+      setApiKeyInput("");
+      setApiKeyDialogError("");
+      setApiKeyDialogOpen(true);
+      return;
+    }
+    void runSearch(query.trim(), apiKey);
+  }
+
+  function closeApiKeyDialog() {
+    setApiKeyDialogOpen(false);
+    setApiKeyInput("");
+    setApiKeyDialogError("");
+  }
+
+  function submitApiKey() {
+    const apiKey = apiKeyInput.trim();
+    if (!apiKey) {
+      setApiKeyDialogError("Paste your YouTube Data API key to continue.");
+      return;
+    }
+
+    saveYouTubeApiKey(apiKey);
+    closeApiKeyDialog();
+    void runSearch(query.trim(), apiKey);
   }
 
   function addVideoFromUrl(e: React.FormEvent) {
@@ -195,6 +227,63 @@ export default function VideoSearch({
         {error && <Typography sx={{ color: "error.main" }}>{error}</Typography>}
         {success && <Typography sx={{ color: "success.main" }}>{success}</Typography>}
       </Container>
+
+      <Dialog open={apiKeyDialogOpen} onClose={closeApiKeyDialog} fullWidth maxWidth="sm">
+        <DialogTitle>YouTube search setup</DialogTitle>
+        <DialogContent sx={{ userSelect: "text" }}>
+          <Typography paragraph>
+            A YouTube Data API key is needed to search videos. Follow these steps, then paste your key below:
+          </Typography>
+          <Box component="ol" sx={{ pl: 3, my: 1, "& li": { mb: 1 } }}>
+            <li>
+              <Typography>
+                Create a project in the{" "}
+                <Link href="https://console.cloud.google.com/" target="_blank" rel="noreferrer">
+                  Google Cloud Console
+                </Link>.
+              </Typography>
+            </li>
+            <li>
+              <Typography>
+                Enable{" "}
+                <Link href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">
+                  YouTube Data API v3
+                </Link>.
+              </Typography>
+            </li>
+            <li>
+              <Typography>
+                Create an API key in{" "}
+                <Link href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">
+                  Credentials
+                </Link>.
+              </Typography>
+            </li>
+          </Box>
+          <TextField
+            autoFocus
+            fullWidth
+            label="YouTube Data API key"
+            type="password"
+            value={apiKeyInput}
+            onChange={(event) => {
+              setApiKeyInput(event.target.value);
+              setApiKeyDialogError("");
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") submitApiKey();
+            }}
+            error={Boolean(apiKeyDialogError)}
+            helperText={apiKeyDialogError || "Kept in this browser session only; it is not saved permanently."}
+            sx={{ mt: 2 }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeApiKeyDialog}>Cancel</Button>
+          <Button onClick={submitApiKey} variant="contained">Save and search</Button>
+        </DialogActions>
+      </Dialog>
+
       {/* Search results modal */}
       <Slide direction="down" in={open} mountOnEnter unmountOnExit>
         <Box
