@@ -1,9 +1,40 @@
 import React, { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { Container, Typography, Box, CardContent, Card, CardMedia, CardActions, Button, Input, Slide, IconButton } from "@mui/material";
+import { Container, Typography, Box, CardContent, Card, CardMedia, CardActions, Button, Input, Slide, IconButton, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import LinkIcon from "@mui/icons-material/Link";
+import SearchIcon from "@mui/icons-material/Search";
 import { searchYouTubeVideos } from "./youtube/youtubeSearch";
 import type { Manifest, YouTubeSearchItem } from "../types";
+
+type InputMode = "url" | "search";
+
+function getYouTubeVideoId(value: string): string | null {
+  let url: URL;
+  try {
+    const input = value.trim();
+    url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+
+  const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+  let videoId: string | null = null;
+
+  if (hostname === "youtu.be") {
+    videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
+  } else if (["youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com"].includes(hostname)) {
+    if (url.pathname === "/watch") {
+      videoId = url.searchParams.get("v");
+    } else {
+      videoId = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1] ?? null;
+    }
+  }
+
+  return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
+}
 
 export default function VideoSearch({
   mode,
@@ -17,15 +48,18 @@ export default function VideoSearch({
   onOpenVideoModal: (videoId: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [inputMode, setInputMode] = useState<InputMode>("url");
   const [items, setItems] = useState<YouTubeSearchItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>("");
+  const [success, setSuccess] = useState("");
 
-  const open = loading || items.length > 0 || error !== "";
+  const open = inputMode === "search" && (loading || items.length > 0 || error !== "");
 
   async function onSearch(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
     try {
       const results = await searchYouTubeVideos(query.trim());
@@ -35,6 +69,63 @@ export default function VideoSearch({
     } finally {
       setLoading(false);
     }
+  }
+
+  function addVideoFromUrl(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    const videoId = getYouTubeVideoId(query);
+    if (!videoId) {
+      setError("Enter a valid YouTube video URL.");
+      return;
+    }
+    if (!manifestData || !setManifestData) {
+      setError("The video list is unavailable.");
+      return;
+    }
+    if (
+      [...manifestData.to_edit, ...manifestData.in_progress, ...manifestData.completed]
+        .some((video) => video.videoId === videoId)
+    ) {
+      setError("This video is already in your lists.");
+      return;
+    }
+
+    setManifestData((prev) => ({
+      ...prev,
+      to_edit: [
+        ...prev.to_edit,
+        {
+          videoId,
+          title: `YouTube video (${videoId})`,
+          channelTitle: "",
+          publishedAt: "",
+          thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+          clips: [],
+        },
+      ],
+    }));
+    setQuery("");
+    setSuccess("Video added to the To Edit List.");
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    if (inputMode === "url") {
+      addVideoFromUrl(e);
+    } else {
+      void onSearch(e);
+    }
+  }
+
+  function handleModeChange(_event: React.MouseEvent<HTMLElement>, nextMode: InputMode | null) {
+    if (!nextMode) return;
+    setInputMode(nextMode);
+    setQuery("");
+    setItems([]);
+    setError("");
+    setSuccess("");
   }
 
   function closeResults() {
@@ -70,20 +161,39 @@ export default function VideoSearch({
     <>
       {/* Search input */}
       <Container sx={[mode === "DEBUG" && { border: '3px solid green', borderRadius: 2 }]}>
-        <Box component="form" onSubmit={onSearch} sx={{ display: "flex", gap: 1, margin: 1 }}>
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", gap: 1, margin: 1, alignItems: "center" }}>
           <Input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search videos…"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setError("");
+              setSuccess("");
+            }}
+            placeholder={inputMode === "url" ? "Paste a YouTube video URL…" : "Search YouTube videos…"}
             sx={{ color: "text.secondary" }}
             style={{ flex: 1, padding: 10, fontSize: 16 }}
           />
           <Button type="submit" disabled={loading || !query.trim()} variant="contained">
-            {loading ? "Searching…" : "Search"}
+            {inputMode === "url" ? "Add video" : loading ? "Searching…" : "Search"}
           </Button>
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            value={inputMode}
+            onChange={handleModeChange}
+            aria-label="Video input mode"
+          >
+            <ToggleButton value="url" aria-label="Add video by URL" title="Add video by URL">
+              <LinkIcon fontSize="small" />
+            </ToggleButton>
+            <ToggleButton value="search" aria-label="Search YouTube" title="Search YouTube">
+              <SearchIcon fontSize="small" />
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
 
         {error && <Typography sx={{ color: "error.main" }}>{error}</Typography>}
+        {success && <Typography sx={{ color: "success.main" }}>{success}</Typography>}
       </Container>
       {/* Search results modal */}
       <Slide direction="down" in={open} mountOnEnter unmountOnExit>

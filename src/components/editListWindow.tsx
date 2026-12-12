@@ -112,7 +112,9 @@ export default function EditListWindow({ mode, manifestData, setManifestData, on
                                             <Box sx={{ mt: 0.5, fontSize: "0.8rem", color: "text.secondary" }}>
                                                 <CloseIcon onClick={() => setShowInfo(false)} />
                                                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                                    {it.channelTitle} &bull; {new Date(it.publishedAt).toLocaleDateString()}
+                                                    {it.channelTitle}
+                                                    {it.channelTitle && it.publishedAt && " • "}
+                                                    {it.publishedAt && new Date(it.publishedAt).toLocaleDateString()}
                                                 </Typography>
                                             </Box>
                                         )}
